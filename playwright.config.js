@@ -16,6 +16,9 @@ import env from "./config/env.config.js";
 export default defineConfig({
   testDir: "./tests",
   timeout: env.timeouts.test, // 30 seconds
+  expect: {
+    timeout: env.timeouts.expect,
+  },
   /* Run tests in files in parallel */
   globalSetup: "./global-setup.js",
 

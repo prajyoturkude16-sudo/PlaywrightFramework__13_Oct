@@ -9,4 +9,6 @@ test("Demo user", async ({ page }) => {
     await page.locator("#login-button").click();
     await expect(page.locator(".title")).toHaveText("Products");
 
+    
+
 });

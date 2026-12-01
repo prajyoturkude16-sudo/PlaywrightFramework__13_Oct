@@ -128,7 +128,7 @@ pipeline {
 
         failure {
             emailext(
-                to: 'your-email@gmail.com',
+                to: 'prajyoturkude16@gmail.com',
                 subject: "FAILED: ${env.JOB_NAME} - Build #${env.BUILD_NUMBER}",
                 mimeType: 'text/html',
                 body: """

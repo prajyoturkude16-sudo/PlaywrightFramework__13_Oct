@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -7,16 +8,19 @@ pipeline {
             choices: ['All', 'chromium', 'Firefox', 'webKit'],
             description: 'Select the browser project to run'
         )
+
         choice(
             name: 'Suite',
             choices: ['All', 'Smoke', 'Regression'],
             description: 'Select the test suite to run'
         )
+
         choice(
             name: 'Branch',
             choices: ['master', 'Test'],
             description: 'Select the Git branch to test'
         )
+
         choice(
             name: 'Headless',
             choices: ['True', 'False'],
@@ -36,31 +40,38 @@ pipeline {
             }
         }
 
-        stage('Install dependencies') {
+        stage('Install Dependencies') {
             steps {
-                sh 'npm ci'
-                sh 'npx playwright install --with-deps'
+                bat 'npm ci'
+                bat 'npx playwright install'
             }
         }
 
-        stage('Run Playwright tests') {
+        stage('Run Playwright Tests') {
             steps {
                 script {
                     def testArgs = []
 
+                    // Select Test Suite
                     if (params.Suite == 'Smoke') {
                         testArgs.add('--grep @smoke')
-                    } else if (params.Suite == 'Regression') {
+                    } 
+                    else if (params.Suite == 'Regression') {
                         testArgs.add('--grep @regression')
                     }
 
+                    // Select Browser
                     if (params.Browser != 'All') {
                         testArgs.add("--project=${params.Browser.toLowerCase()}")
                     }
 
-                    withEnv(["HEADLESS=${params.Headless.toLowerCase()}"]) {
-                        sh 'npm run clean'
-                        sh "npx playwright test ${testArgs.join(' ')}".trim()
+                    // Set Headless Mode
+                    def headlessValue = params.Headless.toLowerCase()
+
+                    withEnv(["HEADLESS=${headlessValue}"]) {
+                        bat 'npm run clean'
+
+                        bat "npx playwright test ${testArgs.join(' ')}"
                     }
                 }
             }
@@ -69,7 +80,10 @@ pipeline {
 
     post {
         always {
-            archiveArtifacts artifacts: 'reports/**, test-results/**, logs/**', allowEmptyArchive: true
+            archiveArtifacts(
+                artifacts: 'reports/**, test-results/**, logs/**',
+                allowEmptyArchive: true
+            )
         }
     }
 }

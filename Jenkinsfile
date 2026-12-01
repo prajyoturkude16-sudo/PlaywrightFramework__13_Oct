@@ -104,7 +104,7 @@ pipeline {
 
         success {
             emailext(
-                to: 'your-email@gmail.com',
+                to: 'prajyoturkude16@gmail.com',
                 subject: "SUCCESS: ${env.JOB_NAME} - Build #${env.BUILD_NUMBER}",
                 mimeType: 'text/html',
                 body: """

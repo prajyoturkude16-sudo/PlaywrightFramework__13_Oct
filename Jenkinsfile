@@ -33,6 +33,7 @@ pipeline {
     }
 
     stages {
+
         stage('Checkout') {
             steps {
                 git branch: params.Branch,
@@ -55,7 +56,7 @@ pipeline {
                     // Select Test Suite
                     if (params.Suite == 'Smoke') {
                         testArgs.add('--grep @smoke')
-                    } 
+                    }
                     else if (params.Suite == 'Regression') {
                         testArgs.add('--grep @regression')
                     }
@@ -65,12 +66,15 @@ pipeline {
                         testArgs.add("--project=${params.Browser.toLowerCase()}")
                     }
 
-                    // Set Headless Mode
+                    // Headless / Headed Mode
                     def headlessValue = params.Headless.toLowerCase()
 
                     withEnv(["HEADLESS=${headlessValue}"]) {
+
+                        // Clean previous reports
                         bat 'npm run clean'
 
+                        // Execute Playwright tests
                         bat "npx playwright test ${testArgs.join(' ')}"
                     }
                 }
@@ -79,10 +83,66 @@ pipeline {
     }
 
     post {
+
         always {
+
+            // Publish Allure Report
+            script {
+                allure([
+                    includeProperties: false,
+                    jdk: '',
+                    results: [[path: 'reports/allure-results']]
+                ])
+            }
+
+            // Archive Reports
             archiveArtifacts(
                 artifacts: 'reports/**, test-results/**, logs/**',
                 allowEmptyArchive: true
+            )
+        }
+
+        success {
+            emailext(
+                to: 'your-email@gmail.com',
+                subject: "SUCCESS: ${env.JOB_NAME} - Build #${env.BUILD_NUMBER}",
+                mimeType: 'text/html',
+                body: """
+                    <h2>Playwright Build Successful!</h2>
+
+                    <p><b>Job:</b> ${env.JOB_NAME}</p>
+                    <p><b>Build Number:</b> ${env.BUILD_NUMBER}</p>
+                    <p><b>Browser:</b> ${params.Browser}</p>
+                    <p><b>Suite:</b> ${params.Suite}</p>
+                    <p><b>Branch:</b> ${params.Branch}</p>
+                    <p><b>Headless:</b> ${params.Headless}</p>
+
+                    <p>
+                        <a href="${env.BUILD_URL}">
+                            View Jenkins Build
+                        </a>
+                    </p>
+                """
+            )
+        }
+
+        failure {
+            emailext(
+                to: 'your-email@gmail.com',
+                subject: "FAILED: ${env.JOB_NAME} - Build #${env.BUILD_NUMBER}",
+                mimeType: 'text/html',
+                body: """
+                    <h2>Playwright Build Failed!</h2>
+
+                    <p><b>Job:</b> ${env.JOB_NAME}</p>
+                    <p><b>Build Number:</b> ${env.BUILD_NUMBER}</p>
+
+                    <p>
+                        <a href="${env.BUILD_URL}">
+                            View Build Console
+                        </a>
+                    </p>
+                """
             )
         }
     }

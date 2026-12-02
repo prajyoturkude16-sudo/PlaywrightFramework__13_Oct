@@ -26,10 +26,11 @@ test.describe("Cart Module @regression", () => {
     ]);
 
     await inventoryPage.goToCart();
-    const names = await cartPage.getCartItemNames();
-    expect(names).toContain("Sauce Labs Backpack");
-    expect(names).toContain("Sauce Labs Bike Light");
-    expect(await cartPage.getItemCount()).toBe(2);
+    await expect(cartPage.cartItems).toHaveCount(2);
+    await expect(cartPage.cartItemNames).toContainText([
+      "Sauce Labs Backpack",
+      "Sauce Labs Bike Light",
+    ]);
   });
 
   test("TC_CART_03: cart page title is correct", async ({

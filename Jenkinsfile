@@ -86,6 +86,11 @@ pipeline {
 
         always {
 
+            // Generate a portable Allure HTML report for the email attachment.
+            bat '''
+                powershell -NoProfile -Command "if (Test-Path 'reports/allure-report.zip') { Remove-Item 'reports/allure-report.zip' -Force }; $results = Get-ChildItem 'reports/allure-results' -Filter '*-result.json' -ErrorAction SilentlyContinue; if (-not $results) { Write-Output 'No Allure results found; skipping email report generation.'; exit 0 }; npm run allure:generate; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; Compress-Archive -Path 'reports/allure-report/*' -DestinationPath 'reports/allure-report.zip' -Force"
+            '''
+
             // Publish Allure Report
             script {
                 allure([
@@ -107,6 +112,7 @@ pipeline {
                 to: 'prajyoturkude16@gmail.com',
                 subject: "SUCCESS: ${env.JOB_NAME} - Build #${env.BUILD_NUMBER}",
                 mimeType: 'text/html',
+                attachmentsPattern: 'reports/allure-report.zip',
                 body: """
                     <h2>Playwright Build Successful!</h2>
 
@@ -116,6 +122,8 @@ pipeline {
                     <p><b>Suite:</b> ${params.Suite}</p>
                     <p><b>Branch:</b> ${params.Branch}</p>
                     <p><b>Headless:</b> ${params.Headless}</p>
+
+                    <p>The interactive Allure HTML report is attached as a ZIP file. Download and extract it, then open <code>index.html</code>.</p>
 
                     <p>
                         <a href="${env.BUILD_URL}">
@@ -131,11 +139,13 @@ pipeline {
                 to: 'prajyoturkude16@gmail.com',
                 subject: "FAILED: ${env.JOB_NAME} - Build #${env.BUILD_NUMBER}",
                 mimeType: 'text/html',
+                attachmentsPattern: 'reports/allure-report.zip',
                 body: """
                     <h2>Playwright Build Failed!</h2>
 
                     <p><b>Job:</b> ${env.JOB_NAME}</p>
                     <p><b>Build Number:</b> ${env.BUILD_NUMBER}</p>
+                    <p>If Allure results were generated, the interactive report is attached as a ZIP file. Extract it and open <code>index.html</code>.</p>
 
                     <p>
                         <a href="${env.BUILD_URL}">

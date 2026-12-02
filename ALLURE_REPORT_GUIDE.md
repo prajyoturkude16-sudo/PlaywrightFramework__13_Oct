@@ -229,18 +229,17 @@ npm run allure:generate
 
 Preserve `reports/allure-results/` or `reports/allure-report/` as a build artifact after the run. Since a failing Playwright run usually exits non-zero, configure the CI pipeline to still run report generation and artifact upload after test failure (for example, using the pipeline's always/after-failure behavior). Do not make report generation contingent on the tests passing.
 
-## 11. Email The Allure Report From Jenkins
+## 11. Open The Allure Report From Jenkins Email
 
-The Jenkins pipeline generates `reports/allure-report/` after the test run and zips it as `reports/allure-report.zip`. The success and failure emails attach that ZIP when Allure result files exist. Download and extract the attachment, then open `index.html` in a browser. Allure is an interactive HTML site, so email clients generally cannot display the full report inline.
+The Jenkins pipeline publishes the report with the Allure Jenkins plugin. Success and failure emails link directly to `${BUILD_URL}allure/`, which opens the interactive report in a browser. Recipients need network access to the Jenkins server and permission to view that build; they may need to sign in to Jenkins first.
 
 Jenkins setup requirements:
 
-1. Install/configure the Jenkins Allure plugin and ensure the Allure results path is `reports/allure-results`.
+1. Install/configure the Jenkins Allure plugin and set the results path to `reports/allure-results`.
 2. Install the Jenkins Email Extension plugin (`emailext`) and configure the SMTP server under **Manage Jenkins > System**.
 3. Configure the recipient in the `to` field of the `emailext` steps in `Jenkinsfile`.
-4. Ensure the Windows agent has PowerShell available. The project already installs the Allure CLI with `npm ci`; the pipeline uses it to generate the HTML site before attaching it.
 
-The pipeline sends the report with both successful and failed test runs, if the run produced Allure results.
+The pipeline sends the report link on both successful and failed runs. The Allure plugin must finish publishing the report before the email is sent.
 
 ## 12. Troubleshooting
 

@@ -229,7 +229,20 @@ npm run allure:generate
 
 Preserve `reports/allure-results/` or `reports/allure-report/` as a build artifact after the run. Since a failing Playwright run usually exits non-zero, configure the CI pipeline to still run report generation and artifact upload after test failure (for example, using the pipeline's always/after-failure behavior). Do not make report generation contingent on the tests passing.
 
-## 11. Troubleshooting
+## 11. Email The Allure Report From Jenkins
+
+The Jenkins pipeline generates `reports/allure-report/` after the test run and zips it as `reports/allure-report.zip`. The success and failure emails attach that ZIP when Allure result files exist. Download and extract the attachment, then open `index.html` in a browser. Allure is an interactive HTML site, so email clients generally cannot display the full report inline.
+
+Jenkins setup requirements:
+
+1. Install/configure the Jenkins Allure plugin and ensure the Allure results path is `reports/allure-results`.
+2. Install the Jenkins Email Extension plugin (`emailext`) and configure the SMTP server under **Manage Jenkins > System**.
+3. Configure the recipient in the `to` field of the `emailext` steps in `Jenkinsfile`.
+4. Ensure the Windows agent has PowerShell available. The project already installs the Allure CLI with `npm ci`; the pipeline uses it to generate the HTML site before attaching it.
+
+The pipeline sends the report with both successful and failed test runs, if the run produced Allure results.
+
+## 12. Troubleshooting
 
 **`allure:open` says the report cannot be found.**
 
@@ -255,7 +268,7 @@ Check whether the Playwright run produced the artifact, whether the reporter att
 
 A test process can exit with a failure status and still have written raw results. Run report generation in a CI finally/always step and retain its output even when tests fail.
 
-## 12. Quick Checklist
+## 13. Quick Checklist
 
 - Run tests with the root-level `allure-playwright` reporter enabled.
 - Confirm raw `*-result.json` files exist in `reports/allure-results/`.

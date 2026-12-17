@@ -58,11 +58,20 @@ pipeline {
                         error('Unsupported build cause; use Build with Parameters or a GitHub push.')
                     }
 
-                    echo "Execution mode: ${env.EXECUTION_MODE}"
+                    def headlessDisplay =
+                        env.SELECTED_HEADLESS == 'true' ? 'True' : 'False'
+                    def executionSummary =
+                        "Execution Mode: ${env.EXECUTION_MODE} | Test Suite: ${env.SELECTED_SUITE} | Browser: ${env.SELECTED_BROWSER} | Headless: ${headlessDisplay} | Branch: master"
+
+                    currentBuild.description = executionSummary
+
+                    echo '----- Execution Summary -----'
+                    echo "Execution Mode: ${env.EXECUTION_MODE}"
+                    echo "Test Suite: ${env.SELECTED_SUITE}"
                     echo "Browser: ${env.SELECTED_BROWSER}"
-                    echo "Suite: ${env.SELECTED_SUITE}"
-                    echo "Headless: ${env.SELECTED_HEADLESS}"
+                    echo "Headless: ${headlessDisplay}"
                     echo 'Branch: master'
+                    echo '-----------------------------'
                 }
             }
         }

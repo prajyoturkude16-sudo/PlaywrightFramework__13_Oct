@@ -2,29 +2,27 @@
 pipeline {
     agent any
 
+    triggers {
+        githubPush()
+    }
+
     parameters {
         choice(
             name: 'Browser',
-            choices: ['All', 'chromium', 'Firefox', 'webKit'],
+            choices: ['All', 'Chromium', 'Firefox', 'WebKit'],
             description: 'Select the browser project to run'
         )
 
         choice(
             name: 'Suite',
-            choices: ['All', 'Smoke', 'Regression'],
+            choices: ['Smoke', 'All', 'Regression'],
             description: 'Select the test suite to run'
         )
 
         choice(
-            name: 'Branch',
-            choices: ['master', 'Test'],
-            description: 'Select the Git branch to test'
-        )
-
-        choice(
             name: 'Headless',
-            choices: ['True', 'False'],
-            description: 'Run the browser in headless mode'
+            choices: ['True (Headless)', 'False (Headed)'],
+            description: 'Select headless or headed browser execution'
         )
     }
 
@@ -34,9 +32,44 @@ pipeline {
 
     stages {
 
+        stage('Select Execution Settings') {
+            steps {
+                script {
+                    def causes = currentBuild.getBuildCauses()
+                    def isGitHubPush = causes.any {
+                        it._class == 'com.cloudbees.jenkins.GitHubPushCause'
+                    }
+                    def isManualBuild = causes.any {
+                        it._class == 'hudson.model.Cause$UserIdCause'
+                    }
+
+                    if (isGitHubPush) {
+                        env.EXECUTION_MODE = 'Automatic'
+                        env.SELECTED_BROWSER = 'All'
+                        env.SELECTED_SUITE = 'Smoke'
+                        env.SELECTED_HEADLESS = 'true'
+                    } else if (isManualBuild) {
+                        env.EXECUTION_MODE = 'Manual'
+                        env.SELECTED_BROWSER = params.Browser
+                        env.SELECTED_SUITE = params.Suite
+                        env.SELECTED_HEADLESS =
+                            params.Headless == 'True (Headless)' ? 'true' : 'false'
+                    } else {
+                        error('Unsupported build cause; use Build with Parameters or a GitHub push.')
+                    }
+
+                    echo "Execution mode: ${env.EXECUTION_MODE}"
+                    echo "Browser: ${env.SELECTED_BROWSER}"
+                    echo "Suite: ${env.SELECTED_SUITE}"
+                    echo "Headless: ${env.SELECTED_HEADLESS}"
+                    echo 'Branch: master'
+                }
+            }
+        }
+
         stage('Checkout') {
             steps {
-                git branch: params.Branch,
+                git branch: 'master',
                     url: 'https://github.com/prajyoturkude16-sudo/PlaywrightFramework__13_Oct.git'
             }
         }
@@ -53,28 +86,18 @@ pipeline {
                 script {
                     def testArgs = []
 
-                    // Select Test Suite
-                    if (params.Suite == 'Smoke') {
+                    if (env.SELECTED_SUITE == 'Smoke') {
                         testArgs.add('--grep @smoke')
-                    }
-                    else if (params.Suite == 'Regression') {
+                    } else if (env.SELECTED_SUITE == 'Regression') {
                         testArgs.add('--grep @regression')
                     }
 
-                    // Select Browser
-                    if (params.Browser != 'All') {
-                        testArgs.add("--project=${params.Browser.toLowerCase()}")
+                    if (env.SELECTED_BROWSER != 'All') {
+                        testArgs.add("--project=${env.SELECTED_BROWSER.toLowerCase()}")
                     }
 
-                    // Headless / Headed Mode
-                    def headlessValue = params.Headless.toLowerCase()
-
-                    withEnv(["HEADLESS=${headlessValue}"]) {
-
-                        // Clean previous reports
+                    withEnv(["HEADLESS=${env.SELECTED_HEADLESS}"]) {
                         bat 'npm run clean'
-
-                        // Execute Playwright tests
                         bat "npx playwright test ${testArgs.join(' ')}"
                     }
                 }
@@ -112,10 +135,11 @@ pipeline {
 
                     <p><b>Job:</b> ${env.JOB_NAME}</p>
                     <p><b>Build Number:</b> ${env.BUILD_NUMBER}</p>
-                    <p><b>Browser:</b> ${params.Browser}</p>
-                    <p><b>Suite:</b> ${params.Suite}</p>
-                    <p><b>Branch:</b> ${params.Branch}</p>
-                    <p><b>Headless:</b> ${params.Headless}</p>
+                    <p><b>Execution Mode:</b> ${env.EXECUTION_MODE}</p>
+                    <p><b>Browser:</b> ${env.SELECTED_BROWSER}</p>
+                    <p><b>Suite:</b> ${env.SELECTED_SUITE}</p>
+                    <p><b>Branch:</b> master</p>
+                    <p><b>Headless:</b> ${env.SELECTED_HEADLESS}</p>
 
                     <p>
                         <a href="${env.BUILD_URL}allure/">

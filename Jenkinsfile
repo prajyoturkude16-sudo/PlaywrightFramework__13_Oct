@@ -45,7 +45,7 @@ pipeline {
 
                     if (isGitHubPush) {
                         env.EXECUTION_MODE = 'Automatic'
-                        env.SELECTED_BROWSER = 'All'
+                        env.SELECTED_BROWSER = 'Chromium'
                         env.SELECTED_SUITE = 'Smoke'
                         env.SELECTED_HEADLESS = 'true'
                     } else if (isManualBuild) {
